@@ -1,0 +1,1529 @@
+<style>
+  :root {
+    --color-background-primary: #1a1a1a;
+    --color-background-secondary: #2d2d2d;
+    --color-background-info: #279989;
+    --color-background-warning: #ffcc00;
+    --color-background-success: #28a745;
+    --color-text-primary: #ffffff;
+    --color-text-secondary: #cccccc;
+    --color-text-tertiary: #888888;
+    --color-text-info: #ffffff;
+    --color-text-warning: #000000;
+    --color-border-tertiary: #444444;
+    --color-border-secondary: #666666;
+    --color-border-info: #279989;
+    --border-radius-md: 6px;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--color-background-primary); margin: 0; padding: 20px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .sim-wrap {
+    padding: 1.5rem;
+    font-size: 13px;
+    color: var(--color-text-primary);
+    background: var(--color-background-secondary);
+    border-radius: var(--border-radius-md);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    border: 1px solid var(--color-border-tertiary);
+  }
+  .floorplan-panel {
+    display: grid;
+    grid-template-columns: 1.7fr 0.95fr;
+    gap: 16px;
+    margin-bottom: 1.5rem;
+  }
+  .floorplan {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(100px, 1fr));
+    grid-template-rows: repeat(8, minmax(80px, 1fr));
+    gap: 10px;
+    padding: 1rem;
+    min-height: 680px;
+    background: var(--color-background-primary);
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border-tertiary);
+  }
+  .machine {
+    background: var(--color-background-secondary);
+    border: 1px solid var(--color-border-tertiary);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease, opacity .15s ease;
+  }
+  .machine:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-border-info);
+    box-shadow: 0 0 0 1px rgba(39, 153, 137, 0.14);
+  }
+  .machine.unavailable {
+    opacity: 0.45;
+    border-color: #7c5f2f;
+  }
+  .machine.selected {
+    border-color: var(--color-background-info);
+    box-shadow: 0 0 0 2px rgba(39, 153, 137, 0.25);
+  }
+  .machine-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    line-height: 1.2;
+  }
+  .machine-key {
+    margin-top: 6px;
+    font-size: 10px;
+    color: var(--color-text-secondary);
+  }
+  .machine-info {
+    background: var(--color-background-primary);
+    border-radius: var(--border-radius-md);
+    padding: 1rem;
+    border: 1px solid var(--color-border-tertiary);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .machine-info h3 {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-text-primary);
+  }
+  .machine-info p {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 12px;
+  }
+  .machine-info .status {
+    font-size: 12px;
+    color: var(--color-text-info);
+  }
+  .step-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    background: var(--color-background-primary);
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border-tertiary);
+  }
+  .step-card {
+    background: var(--color-background-secondary);
+    border: 1px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+    padding: 12px;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .step-card:hover {
+    border-color: var(--color-border-info);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+  }
+  .step-card.disabled {
+    opacity: 0.65;
+  }
+  .option-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 0 1rem 0.5rem;
+    color: var(--color-text-secondary);
+  }
+  .option-controls label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .machine.optional-disabled,
+  .fab-machine.optional-disabled {
+    opacity: 0.55;
+    border-color: #5f5f5f;
+  }
+  .step-name {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .step-sub {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+  }
+  .time-inputs {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .time-inputs input {
+    width: 56px;
+    font-size: 11px;
+    padding: 4px 6px;
+    border: 1px solid var(--color-border-tertiary);
+    border-radius: 4px;
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    transition: border-color 0.2s;
+  }
+  .time-inputs input:focus {
+    border-color: var(--color-border-info);
+    outline: none;
+  }
+  .time-inputs label {
+    font-size: 10px;
+    color: var(--color-text-tertiary);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 1rem;
+    background: var(--color-background-primary);
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border-tertiary);
+  }
+  .dump-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .dump-panel textarea {
+    width: 100%;
+    min-height: 140px;
+    font-size: 12px;
+    font-family: Consolas, 'Courier New', monospace;
+    background: var(--color-background-primary);
+    border: 1px solid var(--color-border-tertiary);
+    color: var(--color-text-primary);
+    border-radius: 6px;
+    padding: 10px;
+    resize: vertical;
+  }
+  .import-feedback {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    min-height: 18px;
+  }
+  .dump-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 99;
+  }
+  .dump-modal.show {
+    display: flex;
+  }
+  .dump-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,.65);
+  }
+  .dump-modal-card {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 720px);
+    max-height: calc(100vh - 80px);
+    overflow: hidden;
+    background: var(--color-background-secondary);
+    border: 1px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+    padding: 1.2rem;
+    box-shadow: 0 16px 40px rgba(0,0,0,.4);
+  }
+  .dump-modal-card h3 {
+    margin: 0 0 10px;
+    color: var(--color-text-primary);
+    font-size: 16px;
+  }
+  .dump-modal-list {
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 12px 0;
+  }
+  .dump-modal-row {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+  }
+  .dump-modal-row strong {
+    color: var(--color-text-primary);
+  }
+  .dump-modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .dump-modal-note {
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    margin-top: 10px;
+  }
+  .dump-modal-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+  .dump-modal-checkbox input[type=checkbox] {
+    margin: 0;
+  }
+  .controls input[type=number] {
+    width: 64px;
+    font-size: 12px;
+    padding: 6px 8px;
+    border: 1px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    transition: border-color 0.2s;
+  }
+  .controls input[type=number]:focus {
+    border-color: var(--color-border-info);
+    outline: none;
+  }
+  .btn {
+    font-size: 12px;
+    padding: 8px 16px;
+    border: 1px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-secondary);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn:hover {
+    background: var(--color-background-info);
+    border-color: var(--color-border-info);
+    color: var(--color-text-info);
+  }
+  .btn.primary {
+    background: var(--color-background-info);
+    color: var(--color-text-info);
+    border-color: var(--color-border-info);
+    box-shadow: 0 2px 4px rgba(39, 153, 137, 0.3);
+  }
+  .btn.primary:hover {
+    background: #1f7a6d;
+    box-shadow: 0 4px 8px rgba(39, 153, 137, 0.5);
+  }
+  .timeline {
+    position: relative;
+    margin-top: 1.5rem;
+    overflow-x: auto;
+    padding: 1rem;
+    background: var(--color-background-primary);
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border-tertiary);
+  }
+  .tl-header {
+    display: flex;
+    margin-bottom: 6px;
+    margin-left: 130px;
+  }
+  .tl-tick {
+    font-size: 10px;
+    color: var(--color-text-tertiary);
+    text-align: left;
+  }
+  .tl-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    min-height: 30px;
+  }
+  .tl-label {
+    width: 126px;
+    min-width: 126px;
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    text-align: right;
+    padding-right: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+  .tl-bar-wrap {
+    flex: 1;
+    position: relative;
+    height: 24px;
+    background: var(--color-background-secondary);
+    border-radius: 4px;
+    border: 1px solid var(--color-border-tertiary);
+  }
+  .tl-bar {
+    height: 24px;
+    border-radius: 4px;
+    position: absolute;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: width 0.4s, left 0.4s;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .tl-setup {
+    background: linear-gradient(135deg, var(--color-background-warning), #e6b800);
+    color: var(--color-text-warning);
+  }
+  .tl-work {
+    background: linear-gradient(135deg, var(--color-background-info), #1f7a6d);
+    color: var(--color-text-info);
+  }
+  .summary-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+    padding: 1rem;
+    background: var(--color-background-primary);
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border-tertiary);
+  }
+  .metric {
+    background: var(--color-background-secondary);
+    border-radius: var(--color-border-md);
+    padding: 10px 14px;
+    min-width: 110px;
+    border: 1px solid var(--color-border-tertiary);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .metric-label {
+    font-size: 10px;
+    color: var(--color-text-secondary);
+    margin-bottom: 4px;
+  }
+  .metric-val {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 10px;
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    padding: 0.5rem;
+    background: var(--color-background-primary);
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border-tertiary);
+  }
+  .legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .fab-wrap {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    background: var(--color-background-primary);
+    border: 1px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+  }
+  .fab-title {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--color-text-primary);
+  }
+  .fab-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .fab-legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--color-text-secondary);
+  }
+  .fab-leg-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .fab-leg-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .fab-info-bar {
+    margin-top: 8px;
+    min-height: 18px;
+    color: var(--color-text-secondary);
+    font-size: 11px;
+  }
+  .fab-board-wrapper {
+    position: relative;
+    width: 100%;
+    min-height: 520px;
+    border: 1px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-primary);
+    overflow: hidden;
+  }
+  .fab-board {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(100px, 1fr));
+    grid-template-rows: repeat(8, minmax(80px, 1fr));
+    gap: 10px;
+    padding: 12px;
+    min-height: 520px;
+    position: relative;
+  }
+  .fab-machine {
+    background: var(--color-background-secondary);
+    border: 1px solid var(--color-border-tertiary);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.2;
+    color: var(--color-text-primary);
+    pointer-events: none;
+  }
+  .fab-machine.unavailable {
+    opacity: 0.4;
+    border-color: #7c5f2f;
+  }
+  .fab-tokens {
+    position: absolute;
+    inset: 12px;
+    pointer-events: none;
+  }
+  .fab-token {
+    position: absolute;
+    width: 34px;
+    height: 18px;
+    border-radius: 4px;
+    background: #ffcc00;
+    border: 1px solid #be9800;
+    color: #111;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-50%, -50%);
+    transition: background-color 0.2s ease, transform 0.1s ease;
+  }
+  .fab-token.setup {
+    background: #ffcc00;
+    border-color: #be9800;
+    color: #111;
+  }
+  .fab-token.work {
+    background: #279989;
+    border-color: #1f7a6d;
+    color: #fff;
+  }
+  .fab-token.waiting {
+    background: #ff8c00;
+    border-color: #d37a00;
+    color: #111;
+  }
+</style>
+
+<div class="sim-wrap">
+  <h2 class="sr-only">Productieproces simulator — stel bewerkings- en steltijden in per stap</h2>
+
+  <div class="controls">
+    <label style="font-size:12px;color:var(--color-text-secondary);display:flex;align-items:center;gap:6px;">
+      Aantal PCB's
+      <input type="number" id="qty" value="10" min="1" max="500" oninput="recalc()">
+    </label>
+    <label style="font-size:12px;color:var(--color-text-secondary);display:flex;align-items:center;gap:6px;">
+      SMT Capaciteit
+      <input type="number" id="smtCap" value="1" min="1" max="10" oninput="recalc()">
+    </label>
+    <label style="font-size:12px;color:var(--color-text-secondary);display:flex;align-items:center;gap:6px;">
+      THT Capaciteit
+      <input type="number" id="thtCap" value="1" min="1" max="10" oninput="recalc()">
+    </label>
+    <button class="btn primary" onclick="recalc()">Herbereken</button>
+    <button class="btn" onclick="resetAll()">Reset</button>
+  </div>
+  <div class="option-controls">
+    <span style="font-size:12px;color:var(--color-text-secondary);display:block;margin-bottom:8px;">Selecteer conditional stappen:</span>
+    <label><input type="checkbox" id="opt-aoi" checked onchange="toggleStepEnabled('aoi', this.checked)"> AOI</label>
+    <label><input type="checkbox" id="opt-touchup" checked onchange="toggleStepEnabled('touchup', this.checked)"> Touchup / Review</label>
+    <label><input type="checkbox" id="opt-test" checked onchange="toggleStepEnabled('test', this.checked)"> PCBA testen</label>
+    <label><input type="checkbox" id="opt-wash" checked onchange="toggleStepEnabled('wash', this.checked)"> Wassen</label>
+  </div>
+
+  <div class="dump-panel">
+    <label style="font-size:12px;color:var(--color-text-secondary);display:flex;flex-direction:column;">
+      Ridder IQ dump
+      <textarea id="ridderDump" placeholder="Plak hier de Ridder IQ export met omschrijving, steltijd en bewerkingstijd"></textarea>
+    </label>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <button class="btn primary" onclick="importRidderDump()">Importeer dump</button>
+      <span class="import-feedback" id="ridderImportFeedback"></span>
+    </div>
+  </div>
+
+  <div class="dump-modal" id="dumpModal">
+    <div class="dump-modal-backdrop" onclick="closeDumpModal()"></div>
+    <div class="dump-modal-card">
+      <h3>Import preview</h3>
+      <div id="dumpPreviewContent"></div>
+      <div class="dump-modal-checkbox">
+        <input type="checkbox" id="clearOtherTimes">
+        <label for="clearOtherTimes">Overige tijden verwijderen</label>
+      </div>
+      <div class="dump-modal-actions">
+        <button class="btn" onclick="closeDumpModal()">Annuleer</button>
+        <button class="btn primary" id="dumpConfirmButton" onclick="confirmImportDump()">Bevestig import</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="floorplan-panel">
+    <div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:var(--color-background-warning)"></span>Steltijd</span>
+        <span><span class="legend-dot" style="background:var(--color-background-info)"></span>Bewerkingstijd</span>
+      </div>
+      <div class="floorplan" id="floorplan"></div>
+    </div>
+
+    <div class="machine-info">
+      <h3>Machine details</h3>
+      <p>Klik op een machine in de plattegrond.</p>
+      <div id="machineDetailContent"></div>
+      <button class="btn primary" id="toggleAvailBtn" style="display:none;" onclick="toggleMachineAvailability()">Beschikbaarheid wisselen</button>
+    </div>
+  </div>
+
+  <div class="step-grid" id="stepGrid"></div>
+
+  <div style="margin-top:1rem;">
+    <div class="timeline" id="timeline"></div>
+    <div class="summary-row" id="summary"></div>
+  </div>
+
+  <div class="fab-wrap">
+    <h3 class="fab-title">Contecto fabriek simulator</h3>
+    <div class="fab-controls">
+      <button class="btn primary" id="fab-start-btn" onclick="startFabSim()">Start simulatie</button>
+      <button class="btn danger" id="fab-stop-btn" onclick="stopFabSim()" style="display:none">Stop</button>
+      <button class="btn" onclick="resetFabSim()">Reset</button>
+      <div class="speed-row">
+        Snelheid
+        <input type="range" min="0.25" max="16" step="0.25" value="1" id="fab-speed-slider" oninput="setFabSpeed(this.value)">
+        <span id="fab-speed-label">1x</span>
+      </div>
+    </div>
+    <div class="fab-board-wrapper">
+      <div class="fab-board" id="fab-board"></div>
+      <div class="fab-tokens" id="fab-tokens"></div>
+    </div>
+    <div class="fab-legend">
+      <div class="fab-leg-item"><span class="fab-leg-dot" style="background:#ffcc00"></span>Printplaat</div>
+      <div class="fab-leg-item"><span class="fab-leg-dot" style="background:#2d2d2d"></span>Machine</div>
+    </div>
+    <div class="fab-info-bar" id="fab-info-bar">Druk op "Start simulatie" om de doorstroom te starten.</div>
+  </div>
+</div>
+
+<script>
+const STEPS = [
+  { id:'order_smt', name:'Order picken SMT',    lane:'SMT',    setup:5,  work:8,  cap:1, optional:false, enabled:true },
+  { id:'order_tht', name:'Order picken THT',    lane:'THT',    setup:5,  work:8,  cap:1, optional:false, enabled:true },
+  { id:'smt_lijn1', name:'SMT lijn 1',         lane:'SMT',    setup:10, work:12, cap:1, optional:false, enabled:true },
+  { id:'smt_lijn2', name:'SMT lijn 2',         lane:'SMT',    setup:10, work:12, cap:1, optional:false, enabled:true },
+  { id:'bestuck1',  name:'Bestucktafel 1',     lane:'THT',    setup:10, work:12, cap:1, optional:false, enabled:true },
+  { id:'bestuck2',  name:'Bestucktafel 2',     lane:'THT',    setup:10, work:12, cap:1, optional:false, enabled:true },
+  { id:'bestuck3',  name:'Bestucktafel 3',     lane:'THT',    setup:10, work:12, cap:1, optional:false, enabled:true },
+  { id:'assy',      name:'Assemblage',         lane:'ASM',    setup:15, work:15, cap:1, optional:false, enabled:true },
+  { id:'vb_tht',    name:'THT Voorbewerken',   lane:'THT',    setup:10, work:8,  cap:1, optional:false, enabled:true },
+  { id:'touchup',   name:'Touchup / Review',   lane:'THT',    setup:5,  work:10, cap:2, optional:true, enabled:true },
+  { id:'aoi',       name:'AOI',                lane:'SMT',    setup:10, work:8,  cap:1, optional:true, enabled:true },
+  { id:'test',      name:'Testen',             lane:'Testen', setup:10, work:8,  cap:1, optional:true, enabled:true },
+  { id:'golf',      name:'Golfsolderen',       lane:'THT',    setup:10, work:5,  cap:1, optional:false, enabled:true },
+  { id:'wash',      name:'Wassen',             lane:'THT',    setup:5,  work:5,  cap:1, optional:true, enabled:true },
+  { id:'alg_tht',   name:'Algemeen THT',       lane:'THT',    setup:5,  work:5,  cap:2, optional:false, enabled:true },
+  { id:'alg_asm',   name:'Algemeen ASM',       lane:'ASM',    setup:5,  work:5,  cap:2, optional:false, enabled:true },
+  { id:'alg_smt',   name:'Algemeen SMT',       lane:'SMT',    setup:5,  work:5,  cap:2, optional:false, enabled:true },
+];
+
+const MACHINES = [
+  { id:'order_smt', name:'Order picken SMT',    lane:'SMT', step:'order_smt', column:'1 / span 2', row:'10 / span 1' },
+  { id:'order_tht', name:'Order picken THT',    lane:'THT', step:'order_tht', column:'10 / span 2', row:'9 / span 2' },
+  { id:'alg_smt',   name:'Algemeen SMT',        lane:'SMT', step:'alg_smt', column:'9 / span 1', row:'4 / span 1' },
+  { id:'smt_lijn1', name:'SMT lijn 1',         lane:'SMT', step:'smt_lijn1', column:'1 / span 1', row:'3 / span 4' },
+  { id:'smt_lijn2', name:'SMT lijn 2',         lane:'SMT', step:'smt_lijn2', column:'3 / span 1', row:'3 / span 4' },
+  { id:'alg_asm',   name:'Algemeen ASM',        lane:'ASM', step:'alg_asm', column:'9 / span 1', row:'5 / span 1' },
+  { id:'bestuck1',  name:'Bestucktafel 1',     lane:'THT', step:'bestuck1', column:'5 / span 2', row:'3 / span 1' },
+  { id:'bestuck2',  name:'Bestucktafel 2',     lane:'THT', step:'bestuck2', column:'5 / span 2', row:'4 / span 1' },
+  { id:'bestuck3',  name:'Bestucktafel 3',     lane:'THT', step:'bestuck3', column:'5 / span 2', row:'5 / span 1' },
+  { id:'vb_tht',    name:'THT Voorbewerken',   lane:'THT', step:'vb_tht', column:'8 / span 1', row:'2 / span 1' },
+  { id:'aoi',       name:'AOI',                lane:'SMT', step:'aoi', column:'5 / span 2', row:'7 / span 1' },
+  { id:'wash',      name:'Wassen',             lane:'THT', step:'wash', column:'3 / span 1', row:'1 / span 1' },
+  { id:'golf',      name:'Golfsolderen',       lane:'THT', step:'golf', column:'3 / span 2', row:'2 / span 1' },
+  { id:'assy',      name:'Assemblage',         lane:'ASM', step:'assy', column:'6 / span 2', row:'9 / span 1' },
+  { id:'touchup1',   name:'Touchup / Review1',   lane:'THT', step:'touchup', column:'8 / span 1', row:'3 / span 1' },
+  { id:'touchup2',   name:'Touchup / Review2',   lane:'THT', step:'touchup', column:'8 / span 1', row:'4 / span 1' },
+  { id:'touchup3',   name:'Touchup / Review3',   lane:'THT', step:'touchup', column:'8 / span 1', row:'5 / span 1' },
+  { id:'touchup4',   name:'Touchup / Review4',   lane:'THT', step:'touchup', column:'8 / span 1', row:'6 / span 1' },
+  { id:'test',      name:'Testen',             lane:'Testen', step:'test', column:'6 / span 2', row:'10 / span 1' },
+  { id:'alg_tht',   name:'Algemeen THT',       lane:'THT', step:'alg_tht', column:'9 / span 1', row:'3 / span 1' },
+];
+
+const RIDDER_DUMP_MAP = [
+  { pattern: /02\.01\.10/i, id:'bestuck1' },
+  { pattern: /02\.01\.14/i, id:'bestuck1' },
+  { pattern: /02\.01\.15/i, id:'assy' },
+  { pattern: /02\.03\.15/i, id:'assy' },
+  { pattern: /02\.03\.24/i, id:'assy' },
+  { pattern: /02\.01\.09/i, id:'vb_tht' },
+  { pattern: /02\.01\.24/i, id:'vb_tht' },
+  { pattern: /02\.01\.11/i, id:'touchup' },
+  { pattern: /02\.01\.18/i, id:'touchup' },
+  { pattern: /02\.01\.19/i, id:'touchup' },
+  { pattern: /02\.01\.21/i, id:'touchup' },
+  { pattern: /02\.01\.22/i, id:'touchup' },
+  { pattern: /02\.03\.21/i, id:'touchup' },
+  { pattern: /02\.03\.22/i, id:'touchup' },
+  { pattern: /02\.01\.27/i, id:'aoi' },
+  { pattern: /02\.01\.26/i, id:'aoi' },
+  { pattern: /02\.02\.27/i, id:'aoi' },
+  { pattern: /02\.02\.26/i, id:'aoi' },
+  { pattern: /02\.02\.12/i, id:'smt_lijn1' },
+  { pattern: /02\.02\.13/i, id:'smt_lijn2' },
+  { pattern: /02\.02\.21/i, id:'smt_lijn1' },
+  { pattern: /02\.01\.20/i, id:'test' },
+  { pattern: /02\.03\.20/i, id:'test' },
+  { pattern: /02\.02\.08/i, id:'order_smt' },
+  { pattern: /02\.01\.08/i, id:'order_tht' },
+  { pattern: /02\.01\.17/i, id:'golf' },
+  { pattern: /02\.01\.25/i, id:'wash' },
+  { pattern: /02\.01\.01/i, id:'alg_tht' },
+  { pattern: /02\.01\.02/i, id:'alg_tht' },
+  { pattern: /02\.01\.06/i, id:'alg_tht' },
+  { pattern: /02\.01\.07/i, id:'alg_tht' },
+  { pattern: /02\.01\.28/i, id:'alg_tht' },
+  { pattern: /02\.03\.01/i, id:'alg_asm' },
+  { pattern: /02\.03\.02/i, id:'alg_asm' },
+  { pattern: /02\.03\.06/i, id:'alg_asm' },
+  { pattern: /02\.03\.07/i, id:'alg_asm' },
+  { pattern: /02\.02\.01/i, id:'alg_smt' },
+  { pattern: /02\.02\.02/i, id:'alg_smt' },
+  { pattern: /02\.02\.07/i, id:'alg_smt' },
+  { pattern: /bestucken/i, id:'bestuck1' },
+  { pattern: /assemblage/i, id:'assy' },
+  { pattern: /voorbewerken/i, id:'vb_tht' },
+  { pattern: /touch[-\s]?up|kwaliteitscontrole|eerste product controle|repareren/i, id:'touchup' },
+  { pattern: /aoi/i, id:'aoi' },
+  { pattern: /programmeren europlacer|produceren/i, id:'smt_lijn1' },
+  { pattern: /testen/i, id:'test' },
+  { pattern: /orderpicken/i, id:'order_tht' },
+  { pattern: /golfsolderen/i, id:'golf' },
+  { pattern: /wassen/i, id:'wash' },
+  { pattern: /algemeen/i, id:'alg_tht' },
+];
+
+let state = JSON.parse(JSON.stringify(STEPS));
+let machines = MACHINES.map(m => ({ ...m, available: true }));
+let selectedMachineId = null;
+let pendingImport = null;
+
+function normalizeLine(line) {
+  return line
+    .replace(/\(direct\)/gi, '')
+    .replace(/[^0-9a-zA-Z\u00C0-\u017F\-\s\/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function parseDuration(str) {
+  const hms = str.match(/(\d{1,2})u(\d{2})m(\d{2})s/);
+  if (hms) {
+    const hours = Number(hms[1]);
+    const minutes = Number(hms[2]);
+    const seconds = Number(hms[3]);
+    return hours * 60 + minutes + seconds / 60;
+  }
+  const colon = str.match(/(\d{1,2}):(\d{2}):(\d{2})/);
+  if (colon) {
+    const hours = Number(colon[1]);
+    const minutes = Number(colon[2]);
+    const seconds = Number(colon[3]);
+    return hours * 60 + minutes + seconds / 60;
+  }
+  return null;
+}
+
+function findStepFromLine(line) {
+  for (const map of RIDDER_DUMP_MAP) {
+    if (map.pattern.test(line)) {
+      return map.id;
+    }
+  }
+  return null;
+}
+
+function importRidderDump() {
+  const dump = document.getElementById('ridderDump').value;
+  const lines = dump.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const preview = [];
+  const notRecognized = [];
+  const missingDurations = [];
+
+  for (const line of lines) {
+    const durations = [...line.matchAll(/(\d{1,2}u\d{2}m\d{2}s)|(\d{1,2}:\d{2}:\d{2})/g)]
+      .map(m => parseDuration(m[0]))
+      .filter(v => v !== null);
+
+    const normalized = normalizeLine(line);
+    const stepId = findStepFromLine(normalized);
+
+    if (!stepId) {
+      notRecognized.push(line);
+      continue;
+    }
+
+    const step = state.find(s => s.id === stepId);
+    if (!step) {
+      notRecognized.push(line);
+      continue;
+    }
+
+    if (durations.length === 0) {
+      missingDurations.push(line);
+      continue;
+    }
+
+    const newSetup = durations.length > 1 ? durations[0] : step.setup;
+    const newWork = durations.length > 1 ? durations[1] : durations[0];
+
+    preview.push({
+      line,
+      stepId,
+      stepName: step.name,
+      oldSetup: step.setup,
+      oldWork: step.work,
+      newSetup,
+      newWork
+    });
+  }
+
+  pendingImport = { preview, notRecognized, missingDurations };
+  renderDumpPreview();
+  openDumpModal();
+}
+
+function renderDumpPreview() {
+  const container = document.getElementById('dumpPreviewContent');
+  const confirmButton = document.getElementById('dumpConfirmButton');
+
+  if (!pendingImport) {
+    container.innerHTML = '<p>Geen importgegevens beschikbaar.</p>';
+    confirmButton.disabled = true;
+    return;
+  }
+
+  const { preview, notRecognized, missingDurations } = pendingImport;
+  let html = `<div class="dump-modal-note">De overige tijden blijven behouden. Controleer de regels hieronder voordat je de import bevestigt.</div>`;
+  html += '<div class="dump-modal-list">';
+
+  if (preview.length === 0) {
+    html += '<div class="dump-modal-row"><strong>Geen regels gevonden om te importeren.</strong></div>';
+  } else {
+    preview.forEach(item => {
+      html += `
+        <div class="dump-modal-row">
+          <strong>${item.stepName}</strong><br>
+          Oude steltijd: ${item.oldSetup.toFixed(1)} min → nieuw: ${item.newSetup.toFixed(1)} min<br>
+          Oude bewerkingstijd: ${item.oldWork.toFixed(1)} min → nieuw: ${item.newWork.toFixed(1)} min
+        </div>`;
+    });
+  }
+
+  if (notRecognized.length) {
+    html += `<div class="dump-modal-row"><strong>Niet herkend</strong>: ${notRecognized.length} regels</div>`;
+  }
+  if (missingDurations.length) {
+    html += `<div class="dump-modal-row"><strong>Zonder tijden</strong>: ${missingDurations.length} regels</div>`;
+  }
+  html += '</div>';
+
+  container.innerHTML = html;
+  confirmButton.disabled = preview.length === 0;
+}
+
+function openDumpModal() {
+  document.getElementById('dumpModal').classList.add('show');
+}
+
+function closeDumpModal() {
+  document.getElementById('dumpModal').classList.remove('show');
+}
+
+function confirmImportDump() {
+  if (!pendingImport || pendingImport.preview.length === 0) {
+    closeDumpModal();
+    return;
+  }
+
+  const clearOthers = document.getElementById('clearOtherTimes').checked;
+  const importedStepIds = pendingImport.preview.map(p => p.stepId);
+
+  if (clearOthers) {
+    state.forEach(s => {
+      if (!importedStepIds.includes(s.id)) {
+        s.setup = 0;
+        s.work = 0;
+      }
+    });
+  }
+
+  pendingImport.preview.forEach(item => {
+    const step = state.find(s => s.id === item.stepId);
+    if (step) {
+      step.setup = item.newSetup;
+      step.work = item.newWork;
+    }
+  });
+
+  renderCards();
+  recalc();
+
+  document.getElementById('ridderImportFeedback').textContent =
+    `Import bevestigd: ${pendingImport.preview.length} regels${clearOthers ? '; overige tijden verwijderd' : '; overige tijden behouden'}; ${pendingImport.notRecognized.length} niet herkend; ${pendingImport.missingDurations.length} zonder tijden.`;
+
+  closeDumpModal();
+  pendingImport = null;
+}
+
+function renderFloorplan() {
+  const board = document.getElementById('floorplan');
+  board.innerHTML = '';
+  machines.forEach(m => {
+    const step = state.find(s => s.id === m.step);
+    const stepEnabled = step ? step.enabled : true;
+    const item = document.createElement('div');
+    item.className = `machine${m.available ? '' : ' unavailable'}${stepEnabled ? '' : ' optional-disabled'}${selectedMachineId === m.id ? ' selected' : ''}`;
+    item.style.gridColumn = m.column;
+    item.style.gridRow = m.row;
+    item.innerHTML = `
+      <div class="machine-name">${m.name}</div>
+      <div class="machine-key">${m.lane}</div>
+    `;
+    item.addEventListener('click', () => selectMachine(m.id));
+    board.appendChild(item);
+  });
+}
+
+function selectMachine(id) {
+  selectedMachineId = id;
+  renderFloorplan();
+  const machine = machines.find(m => m.id === id);
+  const step = state.find(s => s.id === machine.step);
+  const availableMachines = machines.filter(m => m.step === machine.step && m.available).length;
+  const capacityLabel = availableMachines > 0
+    ? `<p><strong>Beschikbare machines voor stap:</strong> ${availableMachines}</p>`
+    : `<p><strong>Geconfigureerde capaciteit:</strong> ${step ? step.cap : 0}</p>`;
+  const detail = document.getElementById('machineDetailContent');
+  detail.innerHTML = `
+    <p class="status">${machine.available ? 'Beschikbaar' : 'Niet beschikbaar'}</p>
+    <p><strong>Machine:</strong> ${machine.name}</p>
+    <p><strong>Type:</strong> ${machine.lane}</p>
+    <p><strong>Stap:</strong> ${step ? step.name : 'Onbekend'}</p>
+    ${capacityLabel}
+    ${step ? `<p><strong>Steltijd:</strong> ${step.setup.toFixed(1)} min</p><p><strong>Bewerkingstijd/stuk:</strong> ${step.work.toFixed(1)} min</p>` : ''}
+  `;
+  const toggleButton = document.getElementById('toggleAvailBtn');
+  toggleButton.style.display = 'block';
+  toggleButton.textContent = machine.available ? 'Markeer als niet beschikbaar' : 'Markeer als beschikbaar';
+}
+
+function toggleMachineAvailability() {
+  if (!selectedMachineId) return;
+  machines = machines.map(m =>
+    m.id === selectedMachineId ? { ...m, available: !m.available } : m
+  );
+  selectMachine(selectedMachineId);
+  recalc();
+}
+
+function renderCards() {
+  const g = document.getElementById('stepGrid');
+  g.innerHTML = '';
+  state.forEach((s, i) => {
+    const card = document.createElement('div');
+    card.className = 'step-card' + (s.enabled ? '' : ' disabled');
+    card.innerHTML = `
+      <div class="step-name">${s.name} <span style="font-size:10px;color:var(--color-text-tertiary);font-weight:400">[${s.lane}]</span>${s.optional ? '<span style="font-size:10px;margin-left:4px;color:var(--color-text-tertiary)">optioneel</span>' : ''}</div>
+      <div class="time-inputs">
+        <label>Steltijd (min)<input type="number" value="${s.setup.toFixed(1)}" min="0" max="999" step="0.1" oninput="update(${i},'setup',this.value)"></label>
+        <label>Bewerking/stuk (min)<input type="number" value="${s.work.toFixed(1)}" min="0" max="999" step="0.1" oninput="update(${i},'work',this.value)"></label>
+      </div>
+      ${s.optional ? `
+        <div style="margin-top:10px;font-size:11px;color:var(--color-text-secondary);">
+          <label style="display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" ${s.enabled ? 'checked' : ''} onchange="toggleStepEnabled('${s.id}', this.checked)">
+            Stap in de flow opnemen
+          </label>
+        </div>
+      ` : ''}`;
+    g.appendChild(card);
+  });
+}
+
+function update(i, field, val) {
+  state[i][field] = Math.max(0, parseFloat(val) || 0);
+  recalc();
+}
+
+function toggleStepEnabled(stepId, checked) {
+  const step = state.find(s => s.id === stepId);
+  if (!step) return;
+  step.enabled = checked;
+  renderCards();
+  renderOptionControls();
+  recalc();
+}
+
+function isStepEnabled(stepId) {
+  const step = state.find(s => s.id === stepId);
+  return Boolean(step && step.enabled);
+}
+
+function isStepActive(stepId) {
+  const step = state.find(s => s.id === stepId);
+  return Boolean(step && step.enabled && (step.setup + step.work > 0));
+}
+
+function renderOptionControls() {
+  ['aoi', 'touchup', 'test', 'wash'].forEach(stepId => {
+    const checkbox = document.getElementById(`opt-${stepId}`);
+    if (checkbox) checkbox.checked = isStepEnabled(stepId);
+  });
+}
+
+function getActiveSteps() {
+  return state.filter(s => s.enabled && (s.setup + s.work > 0));
+}
+
+function getAvailableCapacity(step) {
+  if (!step.enabled) return 0;
+  const availableMachines = machines.filter(m => m.available && m.step === step.id).length;
+  if (availableMachines > 0) return availableMachines;
+  return step.lane === 'SMT'
+    ? Math.max(1, parseInt(document.getElementById('smtCap').value) || 1)
+    : step.lane === 'THT'
+      ? Math.max(1, parseInt(document.getElementById('thtCap').value) || 1)
+      : step.cap;
+}
+
+function recalc() {
+  const qty = Math.max(1, parseInt(document.getElementById('qty').value) || 1);
+  const smtCap = Math.max(1, parseInt(document.getElementById('smtCap').value) || 1);
+  const thtCap = Math.max(1, parseInt(document.getElementById('thtCap').value) || 1);
+  const activeSteps = getActiveSteps();
+  let cursor = 0;
+  const rows = [];
+  activeSteps.forEach(s => {
+    const setup = s.setup;
+    const cap = getAvailableCapacity(s);
+    const totalWork = cap > 0 ? (s.work * qty) / cap : 0;
+    const total = setup + totalWork;
+    rows.push({ name: s.name, lane: s.lane, setup, work: totalWork, start: cursor, total, optional: s.optional });
+    cursor += total;
+  });
+
+  const maxTime = rows.length ? Math.max(...rows.map(r => r.start + r.total)) : 1;
+  const tl = document.getElementById('timeline');
+
+  const tickCount = 6;
+  let headerHtml = '<div class="tl-header">';
+  for (let i = 0; i <= tickCount; i++) {
+    const t = Math.round(maxTime * i / tickCount);
+    headerHtml += `<div class="tl-tick" style="width:${100/tickCount}%">${t}m</div>`;
+  }
+  headerHtml += '</div>';
+
+  let tlHtml = headerHtml;
+  rows.forEach(r => {
+    const leftPct = (r.start / maxTime * 100).toFixed(1);
+    const setupPct = (r.setup / maxTime * 100).toFixed(1);
+    const workPct = (r.work / maxTime * 100).toFixed(1);
+    const workLeftPct = (r.start / maxTime * 100 + parseFloat(setupPct)).toFixed(1);
+    tlHtml += `<div class="tl-row">
+      <div class="tl-label">${r.name}</div>
+      <div class="tl-bar-wrap">
+        ${r.setup > 0 ? `<div class="tl-bar tl-setup" style="left:${leftPct}%;width:${setupPct}%">${r.setup >= 8 ? Math.round(r.setup)+'m' : ''}</div>` : ''}
+        <div class="tl-bar tl-work" style="left:${workLeftPct}%;width:${workPct}%">${r.work >= 8 ? Math.round(r.work)+'m' : ''}</div>
+      </div>
+    </div>`;
+  });
+  tl.innerHTML = tlHtml;
+
+  const setupTot = Math.round(rows.reduce((a, r) => a + r.setup, 0));
+  const workTot = Math.round(rows.reduce((a, r) => a + r.work, 0));
+  const unavailableCount = machines.filter(m => !m.available).length;
+  document.getElementById('summary').innerHTML = `
+    <div class="metric"><div class="metric-label">Totale doorlooptijd</div><div class="metric-val">${Math.round(cursor)} min</div></div>
+    <div class="metric"><div class="metric-label">In uren</div><div class="metric-val">${(cursor / 60).toFixed(1)} u</div></div>
+    <div class="metric"><div class="metric-label">Totale steltijd</div><div class="metric-val">${setupTot} min</div></div>
+    <div class="metric"><div class="metric-label">Totale bewerkingstijd</div><div class="metric-val">${workTot} min</div></div>
+    <div class="metric"><div class="metric-label">Aantal PCB's</div><div class="metric-val">${qty}</div></div>
+    <div class="metric"><div class="metric-label">Niet beschikbaar</div><div class="metric-val">${unavailableCount}</div></div>
+  `;
+  renderFloorplan();
+  renderFabBoard();
+  if (selectedMachineId) {
+    selectMachine(selectedMachineId);
+  }
+}
+
+function resetAll() {
+  state = JSON.parse(JSON.stringify(STEPS));
+  machines = MACHINES.map(m => ({ ...m, available: true }));
+  selectedMachineId = null;
+  document.getElementById('qty').value = 10;
+  document.getElementById('smtCap').value = 1;
+  document.getElementById('thtCap').value = 1;
+  document.getElementById('ridderDump').value = '';
+  document.getElementById('ridderImportFeedback').textContent = '';
+  document.getElementById('machineDetailContent').innerHTML = '';
+  document.getElementById('toggleAvailBtn').style.display = 'none';
+  renderCards();
+  renderOptionControls();
+  recalc();
+}
+
+const fabBoard = document.getElementById('fab-board');
+const fabTokensContainer = document.getElementById('fab-tokens');
+let fabSpeed = 2;
+let fabRunning = false;
+let fabRaf = null;
+let fabTick = 0;
+let pcbTokens = [];
+let smtGateOpen = false;
+const SMT_LINES = ['smt_lijn1', 'smt_lijn2'];
+
+function getAvailableSmtLines() {
+  return SMT_LINES.filter(stepId => {
+    const step = state.find(s => s.id === stepId);
+    const machineAvailable = machines.some(m => m.step === stepId && m.available);
+    return Boolean(step && isStepActive(stepId) && machineAvailable);
+  });
+}
+
+function getSmtGateReleaseStep() {
+  if (isStepActive('touchup')) return 'touchup';
+  if (isStepActive('test')) return 'test';
+  return null;
+}
+
+function getSmtLineForToken(token) {
+  const availableLines = getAvailableSmtLines();
+  if (availableLines.length === 0) {
+    return SMT_LINES[0];
+  }
+  const index = parseInt(token.id.replace('PCB', ''), 10) - 1;
+  return availableLines[index % availableLines.length];
+}
+
+function getFabReleaseStep() {
+  if (isStepActive('aoi')) return 'aoi';
+  if (isStepActive('touchup')) return 'touchup';
+  if (isStepActive('test')) return 'test';
+  return null;
+}
+
+function getMachineDirection(stepId) {
+  const step = state.find(s => s.id === stepId);
+  if (!step) return 'horizontal';
+  return step.lane === 'SMT' ? 'vertical' : 'horizontal';
+}
+
+function getStepDurations(stepId) {
+  const step = state.find(s => s.id === stepId);
+  return {
+    setup: step ? Math.max(0, step.setup) : 0,
+    work: step ? Math.max(0, step.work) : 0,
+  };
+}
+
+function getTokensAtStep(stepId) {
+  return pcbTokens.filter(t => {
+    const route = t.route || [];
+    return route[Math.min(t.routeIndex, route.length - 1)] === stepId;
+  });
+}
+
+function canLeaveStep(token, stepId) {
+  const sameStepTokens = getTokensAtStep(stepId);
+  return sameStepTokens.every(other => !other.processing && other.readyToLeave);
+}
+
+function shouldHoldFirstAtRelease(token, targetId) {
+  if (token.id !== 'PCB1') return false;
+  const releaseStep = getFabReleaseStep();
+  if (!releaseStep || targetId !== releaseStep) return false;
+  return pcbTokens.some(other => other.id !== 'PCB1' && (other.route || []).indexOf(releaseStep) >= 0 && (other.routeIndex <= other.route.indexOf(releaseStep)));
+}
+
+function isSmtStep(stepId) {
+  return SMT_LINES.includes(stepId);
+}
+
+function openSmtGateForPcb1(completedStep) {
+  const releaseStep = getFabReleaseStep();
+  if (releaseStep) {
+    if (completedStep === releaseStep) {
+      smtGateOpen = true;
+    }
+    return;
+  }
+  if (isSmtStep(completedStep)) {
+    smtGateOpen = true;
+  }
+}
+
+function buildFabRoute(token) {
+  const route = ['order_smt'];
+  const smtStep = getSmtLineForToken(token);
+  route.push(smtStep);
+
+  if (isStepActive('touchup')) route.push('touchup');
+  if (isStepActive('aoi')) route.push('aoi');
+
+  ['order_tht', 'vb_tht', 'bestuck1', 'golf'].forEach(stepId => {
+    if (isStepActive(stepId)) route.push(stepId);
+  });
+  if (isStepActive('wash')) route.push('wash');
+  if (isStepActive('assy')) route.push('assy');
+  if (isStepActive('test')) route.push('test');
+  return route;
+}
+
+function renderFabBoard() {
+  fabBoard.innerHTML = '';
+  machines.forEach(m => {
+    const step = state.find(s => s.id === m.step);
+    const stepEnabled = step ? step.enabled : true;
+    const machine = document.createElement('div');
+    machine.className = `fab-machine${m.available ? '' : ' unavailable'}${stepEnabled ? '' : ' optional-disabled'}`;
+    machine.style.gridColumn = m.column;
+    machine.style.gridRow = m.row;
+    machine.dataset.step = m.step;
+    machine.textContent = m.name;
+    fabBoard.appendChild(machine);
+  });
+}
+
+function getMachineElement(stepId) {
+  const preferred = fabBoard.querySelector(`.fab-machine[data-step="${stepId}"]:not(.unavailable)`);
+  return preferred || fabBoard.querySelector(`.fab-machine[data-step="${stepId}"]`);
+}
+
+function getCenter(element) {
+  const rect = element.getBoundingClientRect();
+  const boardRect = fabBoard.getBoundingClientRect();
+  return {
+    x: rect.left - boardRect.left + rect.width / 2,
+    y: rect.top - boardRect.top + rect.height / 2
+  };
+}
+
+function createTokenElement(token) {
+  const el = document.createElement('div');
+  el.className = 'fab-token';
+  el.id = token.id;
+  el.textContent = token.id.replace('PCB', 'P');
+  fabTokensContainer.appendChild(el);
+  return el;
+}
+
+function getFabQuantity() {
+  return Math.max(1, parseInt(document.getElementById('qty').value) || 1);
+}
+
+const FRAMES_PER_MINUTE = 10;
+
+function getStepProcessTime(stepId) {
+  const step = state.find(s => s.id === stepId);
+  if (!step || !step.enabled) return 1;
+  return Math.max(1, step.setup + step.work);
+}
+
+function initPcbTokens() {
+  renderFabBoard();
+  fabTokensContainer.innerHTML = '';
+  pcbTokens = [];
+  const startElement = getMachineElement('order_smt');
+  const startCenter = startElement ? getCenter(startElement) : { x: 70, y: 70 };
+  const qty = getFabQuantity();
+  const batchOffsets = {
+    smt_lijn1: { x: -40, y: 0 },
+    smt_lijn2: { x: 40, y: 0 }
+  };
+  const batchCounts = { smt_lijn1: 0, smt_lijn2: 0 };
+
+  for (let i = 0; i < qty; i++) {
+    const token = {
+      id: `PCB${i + 1}`,
+      routeIndex: 0,
+      route: [],
+      x: startCenter.x,
+      y: startCenter.y,
+      wait: 0,
+      processing: false,
+      phase: null,
+      phaseFramesRemaining: 0,
+      phaseFramesTotal: 0,
+      machineStep: null,
+      readyToLeave: false,
+      element: null
+    };
+    token.route = buildFabRoute(token);
+    const firstLine = token.route[1] || 'smt_lijn1';
+    const count = batchCounts[firstLine] || 0;
+    const offset = batchOffsets[firstLine] || batchOffsets.smt_lijn1;
+    token.x = startCenter.x + offset.x + (count % 4) * 18 - 27;
+    token.y = startCenter.y + offset.y + Math.floor(count / 4) * 18 - 12;
+    batchCounts[firstLine] = count + 1;
+    token.element = createTokenElement(token);
+    pcbTokens.push(token);
+  }
+  updateTokenElements();
+}
+
+function updateTokenElements() {
+  pcbTokens.forEach(token => {
+    let x = token.x;
+    let y = token.y;
+    if (token.phase === 'work' && token.machineStep) {
+      const machineEl = getMachineElement(token.machineStep);
+      if (machineEl) {
+        const center = getCenter(machineEl);
+        const progress = token.phaseFramesTotal > 0
+          ? 1 - Math.max(0, token.phaseFramesRemaining) / token.phaseFramesTotal
+          : 1;
+        const span = 24;
+        if (getMachineDirection(token.machineStep) === 'vertical') {
+          x = center.x;
+          y = center.y - span / 2 + progress * span;
+        } else {
+          x = center.x - span / 2 + progress * span;
+          y = center.y;
+        }
+      }
+    }
+    token.element.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    token.element.classList.toggle('setup', token.phase === 'setup');
+    token.element.classList.toggle('work', token.phase === 'work');
+    token.element.classList.toggle('waiting', token.readyToLeave && !token.processing);
+  });
+}
+
+function setFabSpeed(v) {
+  fabSpeed = Math.max(0.1, parseFloat(v) || 1);
+  document.getElementById('fab-speed-label').textContent = fabSpeed + 'x';
+}
+
+function startFabSim() {
+  if (fabRunning) return;
+  fabRunning = true;
+  document.getElementById('fab-start-btn').style.display = 'none';
+  document.getElementById('fab-stop-btn').style.display = '';
+  smtGateOpen = false;
+  initPcbTokens();
+  fabLoop();
+}
+
+function stopFabSim() {
+  fabRunning = false;
+  cancelAnimationFrame(fabRaf);
+  document.getElementById('fab-start-btn').style.display = '';
+  document.getElementById('fab-stop-btn').style.display = 'none';
+}
+
+function resetFabSim() {
+  stopFabSim();
+  fabTick = 0;
+  smtGateOpen = false;
+  initPcbTokens();
+  document.getElementById('fab-info-bar').textContent = 'Druk op "Start simulatie" om de productieflow te starten.';
+}
+
+function fabLoop() {
+  if (!fabRunning) return;
+  fabTick++;
+  fabUpdate();
+  updateTokenElements();
+  fabRaf = requestAnimationFrame(fabLoop);
+}
+
+function fabUpdate() {
+  let active = 0;
+  pcbTokens.forEach(token => {
+    const route = token.route || [];
+    if (!route.length || token.routeIndex >= route.length) return;
+    const targetId = route[token.routeIndex];
+
+    if (token.processing) {
+      if (token.phase === 'setup') {
+        token.phaseFramesRemaining -= fabSpeed;
+        if (token.phaseFramesRemaining <= 0) {
+          const step = state.find(s => s.id === targetId);
+          const workFrames = Math.max(1, Math.round((step ? step.work : 0) * FRAMES_PER_MINUTE / fabSpeed));
+          if (step && step.work > 0) {
+            token.phase = 'work';
+            token.phaseFramesTotal = workFrames;
+            token.phaseFramesRemaining = workFrames;
+          } else {
+            token.processing = false;
+            token.readyToLeave = true;
+            token.phase = 'done';
+            if (token.id === 'PCB1') {
+              openSmtGateForPcb1(targetId);
+            }
+          }
+        }
+        return;
+      }
+
+      if (token.phase === 'work') {
+        token.phaseFramesRemaining -= fabSpeed;
+        if (token.phaseFramesRemaining <= 0) {
+          token.processing = false;
+          token.readyToLeave = true;
+          token.phase = 'done';
+          if (token.id === 'PCB1') {
+            openSmtGateForPcb1(targetId);
+          }
+        }
+        return;
+      }
+    }
+
+    if (token.readyToLeave) {
+      const releaseStep = route[Math.min(token.routeIndex, route.length - 1)];
+      if (canLeaveStep(token, releaseStep)) {
+        token.readyToLeave = false;
+        token.routeIndex++;
+        token.phase = null;
+        token.machineStep = null;
+        token.wait = 1;
+      } else {
+        token.wait = 1;
+      }
+      return;
+    }
+
+    if (token.wait > 0) {
+      token.wait -= fabSpeed;
+      return;
+    }
+
+    const targetEl = getMachineElement(targetId);
+    if (!targetEl) return;
+    const target = getCenter(targetEl);
+    const dx = target.x - token.x;
+    const dy = target.y - token.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const step = fabSpeed * 2.6;
+
+    if (dist > step) {
+      token.x += (dx / dist) * step;
+      token.y += (dy / dist) * step;
+      active++;
+    } else {
+      token.x = target.x;
+      token.y = target.y;
+
+      if (targetId === 'order_smt' && token.routeIndex === 0 && token.id !== 'PCB1' && !smtGateOpen) {
+        token.wait = 1;
+        return;
+      }
+
+      token.processing = true;
+      token.phase = 'setup';
+      const durations = getStepDurations(targetId);
+      const setupFrames = Math.max(1, Math.round(durations.setup * FRAMES_PER_MINUTE / fabSpeed));
+      token.phaseFramesTotal = setupFrames;
+      token.phaseFramesRemaining = setupFrames;
+      token.machineStep = targetId;
+      token.readyToLeave = false;
+    }
+  });
+
+  const visibleMachines = [...new Set(pcbTokens.map(token => {
+    const route = buildFabRoute(token);
+    return route[Math.min(token.routeIndex, route.length - 1)];
+  }))]
+    .slice(0, 6)
+    .map(id => {
+      const el = getMachineElement(id);
+      return el ? el.textContent : id;
+    });
+  if (fabRunning) {
+    document.getElementById('fab-info-bar').textContent = `PCB's in beweging: ${active} — ${visibleMachines.join(', ')}`;
+  }
+}
+
+window.addEventListener('resize', () => {
+  initPcbTokens();
+});
+
+renderCards();
+renderOptionControls();
+recalc();
+resetFabSim();
+
+resetFabSim();
+</script>
